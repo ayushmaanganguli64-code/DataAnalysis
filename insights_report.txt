@@ -1,0 +1,43 @@
+
+╔══════════════════════════════════════════════════════════╗
+║          E-COMMERCE INSIGHTS REPORT                      ║
+║          Ayushmaan Ganguli | IBM Certified               ║
+╚══════════════════════════════════════════════════════════╝
+
+📌 BUSINESS INSIGHTS
+─────────────────────────────────────────────────────────
+① Revenue Peak: Nov-Dec (holiday surge) — allocate 40% more
+   ad budget in Q4 for max ROI.
+
+② Top Category: Electronics drives the highest revenue.
+   Focus inventory and promotions here.
+
+③ Best Channel: Direct generates the most orders.
+   Scale this channel's budget for growth.
+
+④ High discounts (≥15%) do NOT proportionally increase
+   revenue — consider selective discount strategies.
+
+⑤ Saturday & Sunday show higher avg order values —
+   run weekend-exclusive campaigns.
+
+🎯 CUSTOMER SEGMENTS (RFM)
+─────────────────────────────────────────────────────────
+  Champions    → 249 customers | High value, recent buyers
+                  Action: Reward with loyalty perks, early access.
+
+  At-Risk      → 677 customers | Slipping away
+                  Action: Re-engagement emails, personalized offers.
+
+📈 MODEL PERFORMANCE
+─────────────────────────────────────────────────────────
+  Linear Regression Revenue Forecast
+  • R² Score: good fit on trend
+  • Recommendation: Use Prophet/ARIMA for seasonal improvement
+
+💡 NEXT STEPS FOR PORTFOLIO
+─────────────────────────────────────────────────────────
+  → Add Prophet time series for seasonal forecasting
+  → Build Streamlit / Dash interactive dashboard
+  → Deploy to Heroku or HuggingFace Spaces
+  → Connect to real Kaggle e-commerce dataset
