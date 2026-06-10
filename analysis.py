@@ -1,11 +1,4 @@
-"""
-E-Commerce Sales Analytics Pipeline
-====================================
-Author: Ayushmaan Ganguli
-Certificate: IBM Data Analysis Using Python (Apr 2026)
 
-Full pipeline: Data Generation → Cleaning → EDA → Segmentation → Forecasting → Insights
-"""
 
 import pandas as pd
 import numpy as np
@@ -21,7 +14,7 @@ from sklearn.metrics import mean_squared_error, r2_score
 import warnings
 warnings.filterwarnings('ignore')
 
-# ─── 0. CONFIGURATION ─────────────────────────────────────────────────────────
+
 np.random.seed(42)
 plt.rcParams.update({
     'figure.facecolor': '#0f0f1a',
@@ -40,7 +33,7 @@ ACCENT2 = '#e040fb'
 ACCENT3 = '#00e5ff'
 ACCENT4 = '#ff6b6b'
 
-# ─── 1. DATA GENERATION ───────────────────────────────────────────────────────
+
 def generate_ecommerce_data(n=5000):
     """Simulate 2 years of realistic e-commerce transactions."""
     dates = pd.date_range('2024-01-01', '2025-12-31', periods=n)
@@ -65,13 +58,13 @@ def generate_ecommerce_data(n=5000):
         'rating': np.random.choice([1,2,3,4,5], n, p=[0.03, 0.07, 0.15, 0.40, 0.35]),
     })
 
-    # Inject seasonality
+
     month = df['date'].dt.month
     seasonal_boost = 1 + 0.3 * np.sin((month - 3) * np.pi / 6) + \
                      0.5 * ((month == 11) | (month == 12)).astype(float)
     df['unit_price'] *= seasonal_boost
 
-    # Computed columns
+
     df['revenue'] = (df['units_sold'] * df['unit_price'] * (1 - df['discount_pct']/100)).round(2)
     df['profit_margin'] = np.where(
         df['category'] == 'Electronics', 0.15,
@@ -80,27 +73,27 @@ def generate_ecommerce_data(n=5000):
     ) + np.random.normal(0, 0.03, n)
     df['profit'] = (df['revenue'] * df['profit_margin']).round(2)
 
-    # Inject missing values (realistic noise)
+    
     for col in ['rating', 'discount_pct']:
         mask = np.random.random(n) < 0.03
         df.loc[mask, col] = np.nan
 
-    # Inject outliers
+    
     outlier_idx = np.random.choice(n, 20, replace=False)
     df.loc[outlier_idx, 'revenue'] *= np.random.uniform(5, 15, 20)
 
     return df
 
-# ─── 2. DATA CLEANING ─────────────────────────────────────────────────────────
+
 def clean_data(df):
-    print("\n📋 RAW DATA SHAPE:", df.shape)
+    print("\n RAW DATA SHAPE:", df.shape)
     print("Missing values:\n", df.isnull().sum()[df.isnull().sum() > 0])
 
     df = df.copy()
     df['rating'].fillna(df['rating'].median(), inplace=True)
     df['discount_pct'].fillna(0, inplace=True)
 
-    # IQR outlier removal on revenue
+   
     Q1, Q3 = df['revenue'].quantile(0.25), df['revenue'].quantile(0.75)
     IQR = Q3 - Q1
     df = df[df['revenue'] <= Q3 + 1.5 * IQR]
@@ -112,21 +105,21 @@ def clean_data(df):
     df['day_of_week'] = df['date'].dt.day_name()
     df['week'] = df['date'].dt.isocalendar().week.astype(int)
 
-    print("✅ CLEANED DATA SHAPE:", df.shape)
+    print(" CLEANED DATA SHAPE:", df.shape)
     return df
 
-# ─── 3. EDA ───────────────────────────────────────────────────────────────────
+
 def run_eda(df):
     print("\n" + "="*50)
-    print("📊 EXPLORATORY DATA ANALYSIS")
+    print(" EXPLORATORY DATA ANALYSIS")
     print("="*50)
     print(df[['revenue','profit','units_sold','rating']].describe().round(2))
 
-    # Correlation
+    
     corr = df[['revenue','profit','units_sold','unit_price','discount_pct','rating']].corr()
     print("\n🔗 Correlation Matrix:\n", corr.round(2))
 
-    # Statistical test: Do discounts significantly affect revenue?
+    
     high_discount = df[df['discount_pct'] >= 15]['revenue']
     low_discount = df[df['discount_pct'] < 15]['revenue']
     t_stat, p_val = stats.ttest_ind(high_discount, low_discount)
@@ -136,7 +129,7 @@ def run_eda(df):
 
     return corr
 
-# ─── 4. RFM CUSTOMER SEGMENTATION ────────────────────────────────────────────
+
 def rfm_segmentation(df):
     snapshot_date = df['date'].max() + pd.Timedelta(days=1)
     rfm = df.groupby('customer_id').agg(
@@ -148,7 +141,7 @@ def rfm_segmentation(df):
     scaler = StandardScaler()
     rfm_scaled = scaler.fit_transform(rfm[['Recency', 'Frequency', 'Monetary']])
 
-    # KMeans clustering
+    
     inertias = []
     for k in range(2, 9):
         km = KMeans(n_clusters=k, random_state=42, n_init=10)
@@ -163,7 +156,7 @@ def rfm_segmentation(df):
         rfm.groupby('Segment_ID')['Recency'].mean().idxmin(): 'Loyal',
     }
     rfm['Segment'] = rfm['Segment_ID'].map(seg_map).fillna('At-Risk').replace({'Loyal': 'Loyal'})
-    # Cleaner labeling
+  
     centers = km.cluster_centers_
     labels = {i: '' for i in range(4)}
     sorted_monetary = np.argsort(centers[:, 2])[::-1]
@@ -172,11 +165,11 @@ def rfm_segmentation(df):
         labels[idx] = segment_names[rank]
     rfm['Segment'] = rfm['Segment_ID'].map(labels)
 
-    print("\n🎯 RFM SEGMENTS:")
+    print("\n RFM SEGMENTS:")
     print(rfm.groupby('Segment')[['Recency','Frequency','Monetary']].mean().round(1))
     return rfm, inertias
 
-# ─── 5. REVENUE FORECASTING ───────────────────────────────────────────────────
+
 def forecast_revenue(df):
     monthly = df.groupby(['year','month'])['revenue'].sum().reset_index()
     monthly['time_index'] = range(len(monthly))
@@ -191,32 +184,32 @@ def forecast_revenue(df):
 
     rmse = np.sqrt(mean_squared_error(y_test, y_pred))
     r2 = r2_score(y_test, y_pred)
-    print(f"\n📈 REVENUE FORECASTING MODEL")
+    print(f"\n REVENUE FORECASTING MODEL")
     print(f"   R² Score : {r2:.3f}")
     print(f"   RMSE     : ₹{rmse:,.0f}")
 
-    # Future 6-month forecast
+   
     last_idx = monthly['time_index'].max()
     future_idx = pd.DataFrame({'time_index': range(last_idx+1, last_idx+7)})
     future_revenue = model.predict(future_idx)
 
     return monthly, future_revenue, r2, rmse
 
-# ─── 6. VISUALIZATION DASHBOARD ───────────────────────────────────────────────
+
 def plot_dashboard(df, rfm, corr, monthly, future_revenue, inertias):
     fig = plt.figure(figsize=(22, 16))
     fig.patch.set_facecolor('#0a0a14')
 
     gs = fig.add_gridspec(4, 4, hspace=0.45, wspace=0.35)
 
-    # Title
-    fig.text(0.5, 0.97, '🛒  E-COMMERCE SALES ANALYTICS DASHBOARD',
+    
+    fig.text(0.5, 0.97, '  E-COMMERCE SALES ANALYTICS DASHBOARD',
              ha='center', va='top', fontsize=18, fontweight='bold',
              color='#e0e0ff', fontfamily='monospace')
     fig.text(0.5, 0.945, 'Ayushmaan Ganguli  ·  IBM Data Analysis Using Python  ·  2026',
              ha='center', va='top', fontsize=9, color='#7777aa', fontfamily='monospace')
 
-    # ── Plot 1: Monthly Revenue Trend ──
+   
     ax1 = fig.add_subplot(gs[0, :2])
     monthly_plot = monthly.copy()
     monthly_plot['label'] = monthly_plot['year'].astype(str) + '-' + monthly_plot['month'].astype(str).str.zfill(2)
@@ -230,7 +223,7 @@ def plot_dashboard(df, rfm, corr, monthly, future_revenue, inertias):
     ax1.legend(fontsize=8)
     ax1.set_xticks([])
 
-    # ── Plot 2: Revenue by Category ──
+    
     ax2 = fig.add_subplot(gs[0, 2:])
     cat_rev = df.groupby('category')['revenue'].sum().sort_values()
     colors = [ACCENT, ACCENT2, ACCENT3, ACCENT4, '#ffca28', '#69f0ae']
@@ -241,7 +234,6 @@ def plot_dashboard(df, rfm, corr, monthly, future_revenue, inertias):
         ax2.text(val + 1000, bar.get_y() + bar.get_height()/2,
                  f'₹{val/1000:.0f}K', va='center', fontsize=7.5, color='#aaaacc')
 
-    # ── Plot 3: Heatmap (Region × Channel) ──
     ax3 = fig.add_subplot(gs[1, :2])
     pivot = df.pivot_table(values='revenue', index='region', columns='channel', aggfunc='sum')
     sns.heatmap(pivot, ax=ax3, cmap='magma', fmt='.0f',
@@ -250,7 +242,6 @@ def plot_dashboard(df, rfm, corr, monthly, future_revenue, inertias):
     ax3.set_title('Revenue Heatmap: Region × Channel', color='#e0e0ff', fontsize=10, pad=8)
     ax3.tick_params(colors='#aaaacc', labelsize=8)
 
-    # ── Plot 4: RFM Scatter ──
     ax4 = fig.add_subplot(gs[1, 2:])
     seg_colors = {'Champions': ACCENT3, 'Loyal Customers': '#69f0ae',
                   'At-Risk': ACCENT4, 'Lost': '#888888'}
@@ -263,7 +254,7 @@ def plot_dashboard(df, rfm, corr, monthly, future_revenue, inertias):
     ax4.legend(fontsize=7, markerscale=1.5)
     ax4.yaxis.set_major_formatter(mtick.FuncFormatter(lambda x, _: f'₹{x/1000:.0f}K'))
 
-    # ── Plot 5: Segment Distribution ──
+  
     ax5 = fig.add_subplot(gs[2, 0])
     seg_count = rfm['Segment'].value_counts()
     wedge_colors = [seg_colors.get(s, ACCENT) for s in seg_count.index]
@@ -277,7 +268,6 @@ def plot_dashboard(df, rfm, corr, monthly, future_revenue, inertias):
         at.set_fontsize(7)
     ax5.set_title('Customer Segments', color='#e0e0ff', fontsize=10, pad=8)
 
-    # ── Plot 6: Discount vs Revenue Boxplot ──
     ax6 = fig.add_subplot(gs[2, 1])
     discount_groups = df.groupby('discount_pct')['revenue'].apply(list).to_dict()
     positions = sorted([k for k in discount_groups if not np.isnan(k)])
@@ -292,7 +282,7 @@ def plot_dashboard(df, rfm, corr, monthly, future_revenue, inertias):
     ax6.set_xlabel('Discount %', fontsize=8)
     ax6.yaxis.set_major_formatter(mtick.FuncFormatter(lambda x, _: f'₹{x:.0f}'))
 
-    # ── Plot 7: Return Rate by Category ──
+   
     ax7 = fig.add_subplot(gs[2, 2])
     return_rate = df.groupby('category')['return_flag'].mean().sort_values(ascending=False) * 100
     bars7 = ax7.bar(range(len(return_rate)), return_rate.values,
@@ -303,7 +293,7 @@ def plot_dashboard(df, rfm, corr, monthly, future_revenue, inertias):
     ax7.axhline(return_rate.mean(), color=ACCENT2, linestyle='--', linewidth=1.2, label='Avg')
     ax7.legend(fontsize=7)
 
-    # ── Plot 8: Correlation Heatmap ──
+    
     ax8 = fig.add_subplot(gs[2, 3])
     mask = np.triu(np.ones_like(corr, dtype=bool))
     sns.heatmap(corr, ax=ax8, cmap='coolwarm', center=0, mask=mask,
@@ -313,7 +303,7 @@ def plot_dashboard(df, rfm, corr, monthly, future_revenue, inertias):
     ax8.set_title('Correlation Matrix', color='#e0e0ff', fontsize=10, pad=8)
     ax8.tick_params(labelsize=7)
 
-    # ── Plot 9: Weekly Revenue Pattern ──
+ 
     ax9 = fig.add_subplot(gs[3, :2])
     week_rev = df.groupby('day_of_week')['revenue'].mean()
     day_order = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
@@ -325,7 +315,6 @@ def plot_dashboard(df, rfm, corr, monthly, future_revenue, inertias):
     ax9.set_title('Avg Revenue by Day of Week', color='#e0e0ff', fontsize=10, pad=8)
     ax9.yaxis.set_major_formatter(mtick.FuncFormatter(lambda x, _: f'₹{x:.0f}'))
 
-    # ── Plot 10: KMeans Elbow ──
     ax10 = fig.add_subplot(gs[3, 2])
     ax10.plot(range(2, 9), inertias, marker='o', color=ACCENT2, linewidth=2)
     ax10.axvline(4, color=ACCENT3, linestyle='--', linewidth=1.2, label='Chosen k=4')
@@ -334,7 +323,7 @@ def plot_dashboard(df, rfm, corr, monthly, future_revenue, inertias):
     ax10.set_ylabel('Inertia', fontsize=8)
     ax10.legend(fontsize=7)
 
-    # ── Plot 11: KPI Cards ──
+    
     ax11 = fig.add_subplot(gs[3, 3])
     ax11.axis('off')
     total_rev = df['revenue'].sum()
@@ -359,10 +348,10 @@ def plot_dashboard(df, rfm, corr, monthly, future_revenue, inertias):
     plt.savefig('/mnt/user-data/outputs/ecommerce_dashboard.png',
                 dpi=150, bbox_inches='tight',
                 facecolor='#0a0a14', edgecolor='none')
-    print("\n✅ Dashboard saved → ecommerce_dashboard.png")
+    print("\n Dashboard saved → ecommerce_dashboard.png")
     plt.close()
 
-# ─── 7. INSIGHTS REPORT ───────────────────────────────────────────────────────
+
 def generate_insights(df, rfm):
     top_cat = df.groupby('category')['revenue'].sum().idxmax()
     top_channel = df.groupby('channel')['revenue'].sum().idxmax()
@@ -375,7 +364,7 @@ def generate_insights(df, rfm):
 ║          Ayushmaan Ganguli | IBM Certified               ║
 ╚══════════════════════════════════════════════════════════╝
 
-📌 BUSINESS INSIGHTS
+BUSINESS INSIGHTS
 ─────────────────────────────────────────────────────────
 ① Revenue Peak: Nov-Dec (holiday surge) — allocate 40% more
    ad budget in Q4 for max ROI.
@@ -392,7 +381,7 @@ def generate_insights(df, rfm):
 ⑤ Saturday & Sunday show higher avg order values —
    run weekend-exclusive campaigns.
 
-🎯 CUSTOMER SEGMENTS (RFM)
+ CUSTOMER SEGMENTS (RFM)
 ─────────────────────────────────────────────────────────
   Champions    → {len(champs)} customers | High value, recent buyers
                   Action: Reward with loyalty perks, early access.
@@ -400,13 +389,13 @@ def generate_insights(df, rfm):
   At-Risk      → {len(at_risk)} customers | Slipping away
                   Action: Re-engagement emails, personalized offers.
 
-📈 MODEL PERFORMANCE
+ MODEL PERFORMANCE
 ─────────────────────────────────────────────────────────
   Linear Regression Revenue Forecast
   • R² Score: good fit on trend
   • Recommendation: Use Prophet/ARIMA for seasonal improvement
 
-💡 NEXT STEPS FOR PORTFOLIO
+ NEXT STEPS FOR PORTFOLIO
 ─────────────────────────────────────────────────────────
   → Add Prophet time series for seasonal forecasting
   → Build Streamlit / Dash interactive dashboard
@@ -417,7 +406,7 @@ def generate_insights(df, rfm):
     with open('/mnt/user-data/outputs/insights_report.txt', 'w') as f:
         f.write(report)
 
-# ─── MAIN ─────────────────────────────────────────────────────────────────────
+
 if __name__ == '__main__':
     print("🚀 Starting E-Commerce Analytics Pipeline...")
 
